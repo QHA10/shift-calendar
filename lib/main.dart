@@ -410,4 +410,4 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State
+class _SettingsPageState extends State<SettingsPage> {
