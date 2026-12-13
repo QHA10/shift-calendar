@@ -110,7 +110,7 @@ class Store extends ChangeNotifier {
       if (all) return h + extra;
     }
     final base = isRamadan(d) ? ramStd : std;
-    return (h > base ? h - base : 0) + extra;
+    return (h > base ? h - base : 0.0) + extra;
   }
 
   Future<void> load() async {
@@ -411,3 +411,120 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  final std = TextEditingController(text: '${store.std}');
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('الإعدادات')),
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          ListTile(
+            title: const Text('بداية دورة الورديات'),
+            subtitle: Text(store.start),
+            trailing: const Icon(Icons.calendar_today),
+            onTap: () async {
+              final p = store.start.split('-').map(int.parse).toList();
+              final d = await showDatePicker(
+                  context: context,
+                  initialDate: DateTime(p[0], p[1], p[2]),
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(2100));
+              if (d != null) {
+                store.start = keyOf(d);
+                await store.save();
+                setState(() {});
+              }
+            },
+          ),
+          TextField(
+            controller: std,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+                labelText: 'ساعات الدوام الرسمي اليومي'),
+            onChanged: (v) {
+              store.std = double.tryParse(v) ?? store.std;
+              store.save();
+            },
+          ),
+          const SizedBox(height: 16),
+          SwitchListTile(
+              title: const Text('اليوم السابع على التوالي: كل ساعاته إضافي'),
+              value: store.seventh,
+              onChanged: (v) {
+                store.seventh = v;
+                store.save();
+                setState(() {});
+              }),
+          TextFormField(
+              initialValue: '${store.ramStd}',
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                  labelText: 'ساعات الدوام الرسمي في رمضان'),
+              onChanged: (v) {
+                store.ramStd = double.tryParse(v) ?? store.ramStd;
+                store.save();
+              }),
+          const SizedBox(height: 16),
+          const Text('أنواع الورديات (الاسم والساعات)'),
+          ...store.types.map((t) => Row(children: [
+                Container(
+                    width: 16,
+                    height: 16,
+                    margin: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                        color: Color(t.color), shape: BoxShape.circle)),
+                Expanded(
+                    child: TextFormField(
+                        initialValue: t.name,
+                        onChanged: (v) {
+                          t.name = v;
+                          store.save();
+                        })),
+                const SizedBox(width: 8),
+                SizedBox(
+                    width: 70,
+                    child: TextFormField(
+                        initialValue: '${t.hours}',
+                        keyboardType: TextInputType.number,
+                        onChanged: (v) {
+                          t.hours = double.tryParse(v) ?? t.hours;
+                          store.save();
+                        })),
+              ])),
+          const SizedBox(height: 16),
+          const Text('نمط الدورة (اضغط لإضافة يوم)'),
+          Wrap(
+              spacing: 8,
+              children: store.types
+                  .map((t) => ActionChip(
+                        label: Text('+ ${t.name}'),
+                        onPressed: () {
+                          store.pattern.add(t.id);
+                          store.save();
+                          setState(() {});
+                        },
+                      ))
+                  .toList()),
+          const SizedBox(height: 8),
+          Wrap(
+              spacing: 4,
+              children: [
+            for (var i = 0; i < store.pattern.length; i++)
+              Chip(
+                  label: Text('${i + 1}. ${store.type(store.pattern[i]).name}',
+                      style: const TextStyle(color: Colors.white)),
+                  backgroundColor: Color(store.type(store.pattern[i]).color))
+          ]),
+          TextButton(
+              onPressed: () {
+                if (store.pattern.isNotEmpty) store.pattern.removeLast();
+                store.save();
+                setState(() {});
+              },
+              child: const Text('حذف آخر يوم')),
+        ]),
+      ),
+    );
+  }
+}
